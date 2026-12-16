@@ -7,10 +7,14 @@
 <meta name="description" content="A free Windows app that turns long GTA VI gameplay videos into vertical, captioned 1080x1920 clips. Runs on your own PC and never posts anything.">
 <link rel="icon" href="img/icon.png">
 <meta name="color-scheme" content="dark">
+<script>document.documentElement.classList.add("js")</script>
 <style>
   :root {
     --bg: #0e0f13; --panel: #171920; --panel-2: #1e2129; --line: #2a2e39;
-    --text: #e9ebf1; --muted: #9da3b2; --accent: #ff4fa3; --accent-2: #ffb340; --ok: #3ddc97;
+    --text: #e9ebf1; --muted: #9da3b2; --accent: #ff5aa5; --warn: #ffb340;
+    /* The app's signature: the sunset line a video's progress fills, like a Vice City horizon. */
+    --sunset: linear-gradient(90deg, #ff5aa5, #ff9a5a 62%, #ffc76b);
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   }
   /* SF Pro on Apple devices (their own system font); Inter everywhere else (open licence, hosted here). */
   @font-face { font-family: "Inter"; src: url("fonts/InterVariable.woff2") format("woff2");
@@ -20,44 +24,69 @@
   body { margin: 0; background: var(--bg); color: var(--text);
          font: 16px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", "Inter", "Segoe UI", sans-serif;
          font-optical-sizing: auto; -webkit-font-smoothing: antialiased; }
-  a { color: var(--accent-2); }
+  a { color: inherit; text-decoration-color: color-mix(in srgb, var(--accent) 70%, transparent);
+      text-underline-offset: 3px; transition: text-decoration-color 150ms ease; }
+  a:hover { text-decoration-color: var(--accent); }
+  ::selection { background: rgba(255, 90, 165, .3); }
+  html { scrollbar-color: #3a3f4d var(--bg); }
   .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
   nav { display: flex; align-items: center; gap: 12px; padding: 18px 0; }
   nav img { width: 34px; height: 34px; }
   nav .name { font-weight: 700; font-size: 18px; }
   nav .spacer { flex: 1; }
-  nav a.gh { color: var(--muted); text-decoration: none; font-size: 15px; }
+  nav a.gh { color: var(--muted); text-decoration: none; font-size: 15px; transition: color 150ms ease; }
   nav a.gh:hover { color: var(--text); }
-  .grad { background: linear-gradient(90deg, var(--accent), var(--accent-2));
-          -webkit-background-clip: text; background-clip: text; color: transparent; }
   header.hero { padding: 56px 0 36px; text-align: center; }
   @media (max-width: 600px) { br.wide { display: none; } }
-  .hero h1 { font-size: clamp(34px, 6vw, 58px); line-height: 1.08; margin: 0 0 18px; letter-spacing: -0.5px; }
+  .hero h1 { font-size: clamp(34px, 6vw, 58px); line-height: 1.08; margin: 0 0 18px; letter-spacing: -0.02em; text-wrap: balance; }
   .hero p.lead { font-size: clamp(17px, 2.2vw, 20px); color: var(--muted); max-width: 680px; margin: 0 auto 30px; }
   /* Solid Vice pink with dark text: 6.6:1 (white on the old gradient was 2.57:1 at its orange end). */
   .cta { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: #1b0a14;
-         background: #ff5aa5; padding: 15px 26px; border-radius: 12px;
-         font-weight: 700; font-size: 17px; box-shadow: 0 8px 30px rgba(255, 90, 165, .25); }
-  .cta:hover { filter: brightness(1.07); }
+         background: var(--accent); padding: 15px 26px; border-radius: 12px; font-weight: 650; font-size: 17px;
+         transition: background-color 150ms ease, transform 120ms var(--ease-out); }
+  .cta:hover { background: #ff74b4; }
+  .cta:active { transform: scale(0.97); }
   .cta svg { width: 20px; height: 20px; }
   .sub-cta { margin-top: 12px; font-size: 14px; color: var(--muted); }
   .sub-cta a { color: var(--muted); }
-  .shot { margin: 44px auto 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
-          box-shadow: 0 30px 80px rgba(0,0,0,.5); background: var(--panel); }
+  /* The app window fades out at its foot (over the clip cards' meta lines) instead of floating whole in a box. */
+  .shot { margin: 44px auto 0; border: 1px solid var(--line); border-bottom: 0; border-radius: 14px 14px 0 0; overflow: hidden;
+          background: var(--panel); -webkit-mask-image: linear-gradient(#000 82%, transparent);
+          mask-image: linear-gradient(#000 82%, transparent); }
   .shot img { display: block; width: 100%; height: auto; }
-  .caption { font-size: 13px; color: var(--muted); text-align: center; margin-top: 10px; }
+  .caption { font-size: 13px; color: var(--muted); text-align: center; margin-top: 4px; }
   section { padding: 64px 0 8px; }
   h2 { font-size: clamp(24px, 3.4vw, 32px); line-height: 1.2; margin: 0 0 10px; }
   .section-lead { color: var(--muted); margin: 0 0 28px; max-width: 700px; }
-  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; counter-reset: s; }
-  @media (max-width: 820px) { .steps { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 520px) { .steps { grid-template-columns: 1fr; } }
-  .step { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
-  .step::before { counter-increment: s; content: counter(s); display: inline-grid; place-items: center;
-                  width: 28px; height: 28px; border-radius: 8px; font-weight: 700; font-size: 14px;
-                  background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #1b0a14; margin-bottom: 10px; }  /* dark numbers: 6.3–10.7:1 */
-  .step h3 { margin: 0 0 4px; font-size: 17px; }
-  .step p { margin: 0; color: var(--muted); font-size: 15px; }
+  .journey { list-style: none; margin: 0; padding: 0; position: relative; display: grid;
+             grid-template-columns: repeat(6, 1fr); gap: 0 20px; }
+  .journey::before, .journey::after { content: ""; position: absolute; left: 0; right: 0; top: 5px; height: 4px; border-radius: 99px; }
+  .journey::before { background: var(--line); }
+  .journey::after { background: var(--sunset); clip-path: inset(0 0 0 0 round 99px); }
+  .journey li { position: relative; padding-top: 30px; }
+  .journey li::before { content: ""; position: absolute; top: 0; left: 0; width: 14px; height: 14px; border-radius: 50%;
+                        background: var(--bg); border: 3px solid var(--accent); box-sizing: border-box; }
+  .journey h3 { margin: 0 0 4px; font-size: 16px; }
+  .journey p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  @media (max-width: 900px) {
+    .journey { grid-template-columns: 1fr; gap: 22px; padding-left: 30px; }
+    .journey::before, .journey::after { top: 4px; bottom: 4px; left: 5px; right: auto; width: 4px; height: auto; }
+    .journey::after { background: linear-gradient(180deg, #ff5aa5, #ff9a5a 62%, #ffc76b); }
+    .journey li { padding-top: 0; }
+    .journey li::before { left: -30px; top: 4px; }
+  }
+  /* One authored moment: when the section scrolls into view, the line fills left to right and each stage
+     lights up as it arrives, like a video going from link to clips. Explanation, so it may take a while. */
+  @media (prefers-reduced-motion: no-preference) {
+    .js .journey::after { clip-path: inset(0 100% 0 0 round 99px); transition: clip-path 1400ms linear; }
+    .js .journey li::before { border-color: var(--line); transition: border-color 200ms ease; transition-delay: calc(var(--i) * 280ms); }
+    .js .journey.run::after { clip-path: inset(0 0 0 0 round 99px); }
+    .js .journey.run li::before { border-color: var(--accent); }
+    @media (max-width: 900px) {
+      .js .journey::after { clip-path: inset(0 0 100% 0 round 99px); }
+      .js .journey.run::after { clip-path: inset(0 0 0 0 round 99px); }
+    }
+  }
   .split { display: grid; grid-template-columns: 1.15fr 1fr; gap: 36px; align-items: center; }
   .split.rev { grid-template-columns: 1fr 1.15fr; }
   @media (max-width: 820px) { .split, .split.rev { grid-template-columns: 1fr; } }
@@ -66,7 +95,9 @@
   ul.checks { list-style: none; padding: 0; margin: 0; }
   ul.checks li { padding: 8px 0 8px 30px; position: relative; color: var(--muted); }
   ul.checks li strong { color: var(--text); font-weight: 600; }
-  ul.checks li::before { content: "✓"; position: absolute; left: 0; top: 8px; color: var(--ok); font-weight: 700; }
+  ul.checks li::before { content: ""; position: absolute; left: 0; top: 13px; width: 16px; height: 16px; background: var(--accent);
+                         -webkit-mask: var(--tick) center / contain no-repeat; mask: var(--tick) center / contain no-repeat; }
+  ul.checks { --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
   .cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
   @media (max-width: 720px) { .cards { grid-template-columns: 1fr; } }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
@@ -75,8 +106,10 @@
   .card p, .card li { color: var(--muted); font-size: 15px; }
   .card ol, .card ul { padding-left: 20px; margin: 8px 0 0; }
   .card li { margin: 4px 0; }
-  .tag { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 99px; margin-left: 6px;
-         background: var(--panel-2); color: var(--muted); border: 1px solid var(--line); vertical-align: 2px; }
+  .tag { font-weight: 400; color: var(--muted); }
+  .tag::before { content: "· "; }
+  .options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 820px) { .options { grid-template-columns: 1fr; } }
   .note { background: rgba(255,179,64,.08); border: 1px solid rgba(255,179,64,.35); border-radius: 12px;
           padding: 16px 18px; color: #f3dcb8; font-size: 15px; }
   .note strong { color: #ffd59a; }
@@ -95,7 +128,7 @@
   </nav>
 
   <header class="hero">
-    <h1>Turn long <span class="grad">GTA VI</span> videos <br class="wide">into vertical clips</h1>
+    <h1>Turn long GTA VI videos <br class="wide">into vertical clips</h1>
     <p class="lead">Paste a YouTube or Twitch VOD link. 5tarClipper finds the funniest, loudest and most chaotic moments, then cuts them into 1080x1920 clips with big captions, ready for Shorts, TikTok or Reels. Works out of the box; add Claude or a free local AI for smarter picks.</p>
     <a class="cta" href="https://github.com/callofguns/5tarClipper/releases/latest/download/5tarClipper-Setup.exe">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>
@@ -103,21 +136,21 @@
     </a>
     <div class="sub-cta">Free · Windows 64-bit · about 90 MB · <a href="https://github.com/callofguns/5tarClipper/releases">all releases</a></div>
 
-    <div class="shot"><img src="img/clips.webp" alt="The app: a sidebar of videos and, for the selected one, a sunset-coloured progress line and four vertical clips, each with a title, the reason it was picked, its timestamps and a download link" width="1440" height="760" decoding="async"></div>
+    <div class="shot"><img src="img/clips.webp" alt="The app: a sidebar of videos and, for the selected one, a sunset-coloured progress line and five vertical clips, each with a title, the reason it was picked, its timestamps and a download link" width="1440" height="760" decoding="async"></div>
     <div class="caption">Example run on <em>Big Buck Bunny</em> (© Blender Foundation, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>).</div>
   </header>
 
   <section id="how">
     <h2>How it works</h2>
     <p class="section-lead">Everything happens on your own computer. You review every clip yourself; the app never uploads or posts anything.</p>
-    <div class="steps">
-      <div class="step"><h3>Download</h3><p>Paste a YouTube or Twitch VOD link, or upload a video file from your PC.</p></div>
-      <div class="step"><h3>Loud moments</h3><p>Finds explosions, crashes and screaming, because big action doesn't always show up in a transcript.</p></div>
-      <div class="step"><h3>Transcript</h3><p>Writes down every spoken word with its exact time, using your graphics card when it can.</p></div>
-      <div class="step"><h3>Pick moments</h3><p>Claude, a free AI model running on your PC, or a no-AI scorer picks the best 20–60 second moments, each with a title and a reason.</p></div>
-      <div class="step"><h3>Clean cuts</h3><p>Moves every start and end so no sentence or action gets cut off halfway.</p></div>
-      <div class="step"><h3>Render</h3><p>Makes 1080x1920 clips with large, readable captions that appear as the words are spoken.</p></div>
-    </div>
+    <ol class="journey" id="journey">
+      <li style="--i:0"><h3>Download</h3><p>Paste a YouTube or Twitch VOD link, or upload a video file from your PC.</p></li>
+      <li style="--i:1"><h3>Loud moments</h3><p>Finds explosions, crashes and screaming, because big action doesn't always show up in a transcript.</p></li>
+      <li style="--i:2"><h3>Transcript</h3><p>Writes down every spoken word with its exact time, using your graphics card when it can.</p></li>
+      <li style="--i:3"><h3>Pick moments</h3><p>Claude, a free AI model running on your PC, or a no-AI scorer picks the best 20–60 second moments, each with a title and a reason.</p></li>
+      <li style="--i:4"><h3>Cut points</h3><p>Moves every start and end so no sentence or action gets cut off halfway.</p></li>
+      <li style="--i:5"><h3>Render</h3><p>Makes 1080x1920 clips with large, readable captions that appear as the words are spoken.</p></li>
+    </ol>
   </section>
 
   <section>
@@ -148,8 +181,8 @@
   <section id="pickers">
     <h2>Three ways to pick moments</h2>
     <p class="section-lead">Choose per video. <strong>Automatic</strong> uses the best one set up on your PC. If Claude isn't available, it falls back on its own.</p>
-    <div class="steps" style="counter-reset:none">
-      <div class="card"><h3>Claude <span class="tag">best</span></h3><p>Understands what's happening, like a setup and its payoff, a fail or a funny line, and writes real titles. Needs <a href="https://code.claude.com/docs/en/quickstart">Claude Code</a> and a Claude plan; each video uses one short request from your plan's normal usage limits.</p></div>
+    <div class="options">
+      <div class="card"><h3>Claude <span class="tag">best picks</span></h3><p>Understands what's happening, like a setup and its payoff, a fail or a funny line, and writes real titles. Needs <a href="https://code.claude.com/docs/en/quickstart">Claude Code</a> and a Claude plan; each video uses one short request from your plan's normal usage limits.</p></div>
       <div class="card"><h3>Local AI <span class="tag">free</span></h3><p>An AI model running privately on your own PC through <a href="https://ollama.com">Ollama</a>. Nothing leaves your computer. One-time download of about 5 GB. Smart, but less so than Claude.</p></div>
       <div class="card"><h3>No AI <span class="tag">instant</span></h3><p>Scores every stretch of the video by loudness, reactions like “no way” or laughing, and talking speed. Works straight after install, with no account and no download.</p></div>
     </div>
@@ -164,7 +197,7 @@
         <ul>
           <li>Windows, 64-bit (built and tested on Windows 11). The app window uses Microsoft Edge WebView2, which is built into Windows 11 and most Windows 10 PCs.</li>
           <li>Optional, for smarter picks: <a href="https://code.claude.com/docs/en/quickstart">Claude Code</a> with a Claude plan, or <a href="https://ollama.com">Ollama</a> for the free local AI. Without either, the No AI picker is used.</li>
-          <li>An NVIDIA graphics card <span class="tag">optional</span>, for much faster transcription. Without one the CPU is used.</li>
+          <li>Optional: an NVIDIA graphics card, for much faster transcription. Without one the CPU is used.</li>
           <li>About 4 GB of free space for the app, tools and speech model (plus about 5 GB for the optional local AI)</li>
         </ul>
       </div>
@@ -193,5 +226,11 @@
     <p>Not affiliated with or endorsed by Rockstar Games, Take-Two Interactive, YouTube, Twitch or Anthropic. Grand Theft Auto is a trademark of Take-Two Interactive Software.</p>
   </footer>
 </div>
+<script>
+  // Fill the How it works line once, when it scrolls into view (CSS above does the motion).
+  const j = document.getElementById("journey");
+  new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { j.classList.add("run"); o.disconnect(); } },
+                           {threshold: 0.4}).observe(j);
+</script>
 </body>
 </html>
