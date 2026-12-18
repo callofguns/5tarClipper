@@ -17,6 +17,8 @@
     --sunset: linear-gradient(90deg, #d4246f, #e8743a 62%, #f0a63c);
     --shadow: 0 1px 2px rgba(23, 20, 29, .06), 0 4px 16px rgba(23, 20, 29, .05);
     --radius: 12px;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);        /* strong ease-out for UI (Emil Kowalski's curve) */
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);    /* on-screen movement */
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -42,6 +44,9 @@
          -webkit-font-smoothing: antialiased; }
   input, textarea, select, button { font-family: inherit; }
   a { color: inherit; }
+  ::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+  input, textarea { caret-color: var(--accent); }
+  html { scrollbar-color: color-mix(in srgb, var(--text-2) 45%, transparent) transparent; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
   .num { font-variant-numeric: tabular-nums; }
 
@@ -61,12 +66,13 @@
   .brand img { width: 26px; height: 26px; border-radius: 7px; }
   .brand span { font-weight: 600; font-size: 15px; flex: 1; }
   .icon-btn { background: none; border: 0; color: var(--text-2); width: 32px; height: 32px; border-radius: 8px;
-              display: grid; place-items: center; cursor: pointer; }
+              display: grid; place-items: center; cursor: pointer; transition: background-color 120ms ease, color 120ms ease; }
   .icon-btn:hover, .icon-btn[aria-pressed="true"] { background: var(--surface-2); color: var(--text); }
   .side-label { font-size: 12.5px; font-weight: 600; color: var(--text-2); padding: 4px 8px 0; }
 
   .jobs { display: flex; flex-direction: column; gap: 2px; }
-  .job { all: unset; box-sizing: border-box; display: block; padding: 9px 10px; border-radius: 9px; cursor: pointer; }
+  .job { all: unset; box-sizing: border-box; display: block; padding: 9px 10px; border-radius: 9px; cursor: pointer;
+         transition: background-color 120ms ease; }
   .job:hover { background: var(--surface-2); }
   .job[aria-current="true"] { background: var(--accent-soft); }
   .job .t { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -82,16 +88,21 @@
   /* ---------- Buttons and inputs ---------- */
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 9px;
          padding: 8px 14px; min-height: 34px; font: inherit; font-weight: 600; cursor: pointer;
-         border: 1px solid var(--line); background: var(--surface); color: var(--text); }
+         border: 1px solid var(--line); background: var(--surface); color: var(--text);
+         transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, filter 150ms ease,
+                     transform 120ms var(--ease-out); }
   .btn:hover { background: var(--surface-2); }
-  .btn:active { transform: translateY(1px); }
+  .btn:active { transform: scale(0.97); }
   .btn.primary { background: var(--accent); border-color: transparent; color: var(--on-accent); }
   .btn.primary:hover { filter: brightness(1.06); background: var(--accent); }
   .btn.quiet { background: none; border-color: transparent; color: var(--text-2); font-weight: 500; }
   .btn.quiet:hover { background: var(--surface-2); color: var(--text); }
   .btn.danger { color: var(--danger); }
   .btn.danger.armed { background: var(--danger); border-color: transparent; color: #fff; }
-  .btn:disabled { opacity: .45; cursor: default; transform: none; filter: none; }
+  /* Disabled: a flat grey control, not a washed-out pink one (that read as "loading", and its text was 1.9:1). */
+  .btn:disabled, .btn:disabled:hover { background: var(--surface-2); border-color: var(--line); color: var(--text-2); cursor: default;
+                  transform: none; filter: none; }
+  .btn.quiet:disabled, .btn.quiet:disabled:hover { background: none; border-color: transparent; opacity: .6; }
   .btn.small { padding: 5px 11px; min-height: 30px; font-size: 13px; }
   .btn.block { width: 100%; }
 
@@ -134,8 +145,8 @@
   /* Signature: the sunset track. A video's journey from link to clips fills it like a Vice City horizon. */
   .track { margin-top: 22px; }
   .track .line { height: 4px; border-radius: 99px; background: var(--line); overflow: hidden; }
-  .track .fill { height: 100%; background: var(--sunset); background-size: var(--fullw, 100%) 100%;
-                 border-radius: 99px; transition: width .5s ease; }
+  .track .fill { height: 100%; background: var(--sunset); border-radius: 99px;
+                 clip-path: inset(0 calc(100% - var(--p, 0%)) 0 0 round 99px); transition: clip-path 900ms linear; }
   .track .labels { display: grid; grid-template-columns: repeat(6, 1fr); margin-top: 8px; font-size: 12.5px; color: var(--text-2); }
   .track .labels span:nth-child(n+2) { text-align: center; } .track .labels span:last-child { text-align: right; }
   .track .labels .now { color: var(--text); font-weight: 600; }
@@ -145,9 +156,10 @@
     .track .labels span { text-align: left !important; } }
 
   .bar { height: 4px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 6px; }
-  .bar > div { height: 100%; background: var(--sunset); border-radius: 99px; transition: width .4s; }
-  .bar.indet > div { width: 30% !important; animation: slide 1.3s infinite ease-in-out; }
-  @keyframes slide { from { margin-left: -30%; } to { margin-left: 100%; } }
+  .bar > div { height: 100%; background: var(--sunset); border-radius: 99px;
+               clip-path: inset(0 calc(100% - var(--p, 0%)) 0 0 round 99px); transition: clip-path 900ms linear; }
+  .bar.indet > div { width: 30%; clip-path: none; animation: slide 1.3s infinite var(--ease-in-out); }
+  @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(334%); } }
 
   .notice { border-radius: 10px; padding: 12px 14px; margin-top: 18px; white-space: pre-wrap; font-size: 13.5px;
             background: var(--danger-soft); color: var(--text); border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent); }
@@ -159,11 +171,10 @@
                 box-shadow: var(--shadow); }
   .clip .title { font-weight: 600; margin-top: 10px; line-height: 1.35; }
   .clip .why { font-size: 13px; color: var(--text-2); margin: 4px 0 8px; }
-  .clip .row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12.5px; color: var(--text-2); }
+  .clip .row { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-size: 12.5px; color: var(--text-2); }
   .clip .meta-line { white-space: nowrap; }
-  /* margin-left:auto keeps Download on the right edge, even when it wraps onto its own line */
-  .clip .save { margin-left: auto; color: var(--accent); font-weight: 600; text-decoration: none;
-                padding: 4px 6px; margin-right: -6px; border-radius: 6px; }
+  .clip .save { color: var(--accent); font-weight: 600; text-decoration: none; font-size: 13px;
+                padding: 4px 8px; margin-left: -8px; border-radius: 6px; transition: background-color 120ms ease; }
   .clip .save:hover { background: var(--accent-soft); }
   .score { color: var(--text); font-weight: 600; }
 
@@ -193,8 +204,9 @@
   .setup p { margin: 0 0 6px; color: var(--text-2); font-size: 13px; }
   .req { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--line); }
   .req:first-of-type { border-top: 0; }
-  .req .icon { width: 20px; height: 20px; flex: none; border-radius: 50%; display: grid; place-items: center;
-               font-size: 12px; font-weight: 700; margin-top: 1px; }
+  .req .icon { width: 20px; height: 20px; flex: none; border-radius: 50%; display: grid; place-items: center; margin-top: 1px; }
+  .req .icon svg, .ok-mark svg { width: 12px; height: 12px; }
+  .ok-mark { display: inline-grid; vertical-align: -1px; }
   .req .icon.ok { background: color-mix(in srgb, var(--done) 18%, transparent); color: var(--done); }
   .req .icon.no { background: var(--surface-2); color: var(--text-2); border: 1px solid var(--line); }
   .req .name { font-weight: 600; }
@@ -216,6 +228,12 @@
   .live ol li { margin: 4px 0; } .live ol strong { color: var(--text); font-weight: 600; }
   .live .card a:not(.btn) { color: var(--accent); font-weight: 600; }
   .inline-form { display: flex; gap: 8px; margin-top: 12px; }
+  .fields { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 8px 0 4px; }
+  .fields dt { color: var(--text-2); } .fields dd { margin: 0; color: var(--text); }
+  .live code { font: 12.5px ui-monospace, "Cascadia Mono", Consolas, monospace; background: var(--surface-2);
+               border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
+  .live .head .actions { flex-direction: column; align-items: flex-end; gap: 6px; }
+  .why-off { font-size: 12.5px; color: var(--text-2); } .why-off:empty { display: none; }
   .inline-form input { flex: 1; min-width: 0; }
   .test-note { margin-top: 14px; font-size: 13px; color: var(--text-2); display: flex; gap: 8px; align-items: baseline; }
   .pill { font-size: 11.5px; font-weight: 650; padding: 2px 8px; border-radius: 99px; background: var(--surface-2);
@@ -235,8 +253,9 @@
   .moment .why { grid-column: 2 / 4; font-size: 13px; color: var(--text-2); }
 
   @media (prefers-reduced-motion: reduce) {
-    * { transition: none !important; }
-    .bar.indet > div { animation: none; width: 100% !important; opacity: .45; }
+    .btn:active { transform: none; }
+    .track .fill, .bar > div { transition: none; }
+    .bar.indet > div { animation: none; width: 100%; opacity: .45; }
   }
 </style>
 </head>
@@ -310,7 +329,8 @@
             <h1>Live</h1>
             <p class="lede">Watches Twitch channels while they're live in <span id="liveCategory">GTA VI</span>, and notes the moments their chat goes wild.</p>
           </div>
-          <div class="actions"><button class="btn primary" id="liveToggle" disabled>Start watching</button></div>
+          <div class="actions"><button class="btn primary" id="liveToggle" disabled aria-describedby="liveWhyOff">Start watching</button>
+            <span class="why-off" id="liveWhyOff"></span></div>
         </div>
         <div class="test-note"><span class="pill on">Test mode</span><span>Notes the moments it would clip. Making real Twitch clips comes in the next update.</span></div>
         <div id="liveError"></div>
@@ -344,6 +364,8 @@ const mmss = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}
 const mmssWhole = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;   // clip cards: no tenths
 const STEPS = [["download","Download"],["audio","Loud moments"],["transcribe","Transcript"],
                ["rank","Pick moments"],["plan","Cut points"],["render","Render"]];
+const CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+const REFRESH = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5"/></svg>`;
 const PICKER_NAMES = {auto: "Automatic", claude: "Claude", local: "Local AI", none: "No AI"};
 let pickers = {claude: false, local: false, none: true, auto_uses: "none"};
 let settings = {}, jobs = [], selected = null, detail = null, source = "url", layout = "center";
@@ -447,7 +469,7 @@ function progressBar(j) {
   if (j.status !== "running") return "";
   const indet = j.progress == null, pct = Math.round((j.progress || 0) * 100);
   return `<div class="bar ${indet ? "indet" : ""}" role="progressbar" aria-label="${esc(j.stage_label || "Progress")}"
-            ${indet ? "" : `aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"`}><div style="width:${pct}%"></div></div>`;
+            ${indet ? "" : `aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"`}><div style="--p:${pct}%"></div></div>`;
 }
 function renderJobs() {
   const isNew = view === "new" || view === "live" || !selected;
@@ -471,7 +493,7 @@ function track(d) {
   const labels = STEPS.map(([k, label], i) =>
     `<span class="${i === idx && d.status !== "done" ? "now" : ""}">${label}</span>`).join("");
   return `<div class="track"><div class="line" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100"
-            aria-valuenow="${Math.round(frac * 100)}"><div class="fill" style="width:${frac * 100}%;--fullw:${frac ? 100 / frac : 100}%"></div></div>
+            aria-valuenow="${Math.round(frac * 100)}"><div class="fill" style="--p:${frac * 100}%"></div></div>
           <div class="labels">${labels}</div></div>`;
 }
 
@@ -555,7 +577,7 @@ function wireDetail() {
     if (!window.pywebview?.api?.save_clip) return;      // in a browser: normal download
     e.preventDefault();
     const saved = await window.pywebview.api.save_clip(d.id, a.dataset.save).catch(() => null);
-    if (saved) { const old = a.textContent; a.textContent = "Saved ✓"; setTimeout(() => (a.textContent = old), 2500); }
+    if (saved) { const old = a.textContent; a.textContent = "Saved"; setTimeout(() => (a.textContent = old), 2500); }
   }));
   $("#repick")?.addEventListener("click", async () => {
     try { await post(`/api/jobs/${d.id}/repick`, {picker: $("#repickSel").value}); refresh(); }
@@ -667,14 +689,14 @@ async function refreshSetup() {
         action = `<button class="btn small" data-install="${i.id}">${j && j.state === "error" ? "Try again" : "Download"} · ${esc(i.size)}</button>`;
       if (!i.ok && i.action === "link")
         action = `<a href="${esc(i.link)}" target="_blank" rel="noopener">${esc(i.link_text || "How to install")} →</a>`;
-      return `<div class="req"><div class="icon ${i.ok ? "ok" : "no"}" aria-hidden="true">${i.ok ? "✓" : ""}</div><div style="flex:1">
+      return `<div class="req"><div class="icon ${i.ok ? "ok" : "no"}" aria-hidden="true">${i.ok ? CHECK : ""}</div><div style="flex:1">
         <div class="name">${esc(i.name)}${i.required ? "" : " <span class='opt'>· optional</span>"}${i.ok ? "<span class='opt'> · installed</span>" : ""}</div>
         ${i.help && !i.ok ? `<div class="sub">${esc(i.help)}</div>` : ""}
         ${running ? `<div class="sub num">${esc(j.text)}</div>${progressBar({status: "running", progress: j.progress, stage_label: i.name})}` : ""}
         ${j && j.state === "error" ? `<div class="sub" style="color:var(--danger)">${esc(j.text)}</div>` : ""}
         ${action}</div></div>`;
     }).join("")}
-    ${upd.enabled ? `<div class="req"><div class="icon ok" aria-hidden="true">↻</div><div style="flex:1">
+    ${upd.enabled ? `<div class="req"><div class="icon ok" aria-hidden="true">${REFRESH}</div><div style="flex:1">
       <div class="name">Updates <span class="opt">· you have v${esc(upd.current)}</span></div>
       <label class="switch"><input type="checkbox" id="autoUpd" ${upd.auto ? "checked" : ""}>
         Install updates automatically when I close the app</label>
@@ -687,7 +709,7 @@ async function refreshSetup() {
     e.target.disabled = true; e.target.textContent = "Checking…";
     const st = await post("/api/update/check").catch(() => null);
     e.target.disabled = false;
-    e.target.textContent = st && !st.available ? "You're up to date ✓" : "Check for updates";
+    e.target.textContent = st && !st.available ? "You're up to date" : "Check for updates";
     refreshUpdate();
   });
   el.querySelectorAll("[data-install]").forEach(b => b.addEventListener("click", async () => {
@@ -708,7 +730,7 @@ async function refreshUpdate() {
   const ju = upd.just_updated;
   let html = "";
   if (ju) {
-    html = `<div class="grow"><span class="ok-mark">✓</span> <strong>Updated to v${esc(ju.to)}.</strong>
+    html = `<div class="grow"><span class="ok-mark">${CHECK}</span> <strong>Updated to v${esc(ju.to)}.</strong>
       ${ju.offer_auto ? " Want future updates to install by themselves when you close the app?" : ""}</div>
       ${ju.offer_auto ? `<button class="btn primary small" data-u="auto-on">Turn on automatic updates</button>
                          <button class="btn quiet small" data-u="dismiss">No thanks</button>`
@@ -785,9 +807,13 @@ function renderLiveAccount(l) {
       <p>Twitch only lets registered apps read chat. Registering one is free and takes about 5 minutes, once:</p>
       <ol>
         <li>Turn on <strong>two-factor authentication</strong> on your main Twitch account. Twitch asks for it before you can register apps.</li>
-        <li>Open the <a href="https://dev.twitch.tv/console/apps/create" target="_blank" rel="noopener">Twitch developer console</a> and register an application:
-          <strong>Name</strong> anything unique, like 5tarClipper-yourname · <strong>OAuth Redirect URL</strong> https://localhost (it isn't used) ·
-          <strong>Category</strong> Application Integration · <strong>Client Type</strong> Public.</li>
+        <li>Open the <a href="https://dev.twitch.tv/console/apps/create" target="_blank" rel="noopener">Twitch developer console</a> and register an application with:
+          <dl class="fields">
+            <dt>Name</dt><dd>Anything unique, like <code>5tarClipper-yourname</code></dd>
+            <dt>OAuth Redirect URL</dt><dd><code>https://localhost</code> (it isn't used)</dd>
+            <dt>Category</dt><dd>Application Integration</dd>
+            <dt>Client Type</dt><dd>Public</dd>
+          </dl></li>
         <li>Press <strong>Manage</strong> next to it, copy the <strong>Client ID</strong> and paste it here.</li>
       </ol>
       <form class="inline-form" id="cidForm"><input id="cidInput" class="num" placeholder="Client ID" autocomplete="off" aria-label="Client ID">
@@ -852,7 +878,7 @@ function renderLive() {
   tog.textContent = l.running ? "Stop watching" : "Start watching";
   tog.className = "btn " + (l.running ? "" : "primary");
   tog.disabled = !l.running && !(l.logged_in && l.channels.length);
-  tog.title = l.running || !tog.disabled ? "" : !l.logged_in ? "Log in to Twitch first" : "Add a channel first";
+  $("#liveWhyOff").textContent = l.running || !tog.disabled ? "" : !l.logged_in ? "Log in to Twitch first" : "Add a channel first";
   if (changed("error", l.error)) $("#liveError").innerHTML = l.error
     ? `<div class="notice" role="alert"><strong>Live mode stopped.</strong> ${esc(l.error)}</div>` : "";
   renderLiveAccount(l);
